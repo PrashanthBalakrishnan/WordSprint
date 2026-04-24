@@ -1,4 +1,4 @@
-import { useState } from "react"
+import { useState, useId } from "react"
 import type { CSSProperties, InputHTMLAttributes } from "react"
 
 interface InputProps extends InputHTMLAttributes<HTMLInputElement> {
@@ -21,8 +21,8 @@ export default function Input({
   ...rest
 }: InputProps) {
   const [focused, setFocused] = useState(false)
-
-  const wrapperId = id ?? (label ? label.toLowerCase().replace(/\s+/g, "-") : undefined)
+  const autoId = useId()
+  const wrapperId = id ?? (label ? autoId : undefined)
 
   const wrapperStyles: CSSProperties = {
     display: "flex",
