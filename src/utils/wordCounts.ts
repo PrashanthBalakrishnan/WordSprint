@@ -45,16 +45,15 @@ export function getStoredWordCounts(): DailyWordCount[] {
   }
 }
 
-export function saveWordCount(count: number) {
+export function saveWordCount(count: number, date = getLocalDate()) {
   try {
     const parsedWordCounts = readStoredWordCounts()
-    const today = getLocalDate()
-    const todayIndex = parsedWordCounts.findIndex((entry) => entry.date === today)
+    const dateIndex = parsedWordCounts.findIndex((entry) => entry.date === date)
 
-    if (todayIndex >= 0) {
-      parsedWordCounts[todayIndex] = { date: today, wordCount: count }
+    if (dateIndex >= 0) {
+      parsedWordCounts[dateIndex] = { date, wordCount: count }
     } else {
-      parsedWordCounts.push({ date: today, wordCount: count })
+      parsedWordCounts.push({ date, wordCount: count })
     }
 
     localStorage.setItem(
