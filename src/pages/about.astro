@@ -1,0 +1,100 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro'
+import PenNib from '../components/PenNib.astro'
+---
+
+<BaseLayout title="About WordSprint">
+  <section class="about-hero" aria-labelledby="about-title">
+    <div class="eyebrow"><span></span> Our story</div>
+    <h1 id="about-title">Make space for the<br /><em>words that matter.</em></h1>
+    <p class="intro">
+      WordSprint is a small, thoughtful tool for writers who want to build a
+      daily practice without losing sight of why they started.
+    </p>
+    <div class="hero-rule" aria-hidden="true"></div>
+  </section>
+
+  <section class="story-section" aria-labelledby="story-title">
+    <div class="section-label">01 / The idea</div>
+    <div class="story-copy">
+      <h2 id="story-title">A little progress<br />adds up.</h2>
+      <div>
+        <p>
+          The blank page can feel enormous. WordSprint makes the first step
+          simple: write a little, record it, and come back tomorrow.
+        </p>
+        <p>
+          No feeds, no distractions, and no pressure to be perfect. Just a
+          quiet place to notice your momentum and keep going.
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <section class="values" aria-labelledby="values-title">
+    <div class="section-label">02 / What we believe</div>
+    <h2 id="values-title">Built around<br /><em>your practice.</em></h2>
+    <div class="value-grid">
+      <article>
+        <span class="value-number">01</span>
+        <h3>Consistency over intensity</h3>
+        <p>Small, repeatable sessions are where meaningful work begins.</p>
+      </article>
+      <article>
+        <span class="value-number">02</span>
+        <h3>Progress you can see</h3>
+        <p>Your streak and weekly rhythm turn effort into encouragement.</p>
+      </article>
+      <article>
+        <span class="value-number">03</span>
+        <h3>Focus by design</h3>
+        <p>Everything here is made to help you return to the page.</p>
+      </article>
+    </div>
+  </section>
+
+  <section class="closing" aria-label="Call to action">
+    <PenNib />
+    <p>Ready to make today count?</p>
+    <a href="/">Start your next sprint <span aria-hidden="true">→</span></a>
+  </section>
+</BaseLayout>
+
+<style>
+  .about-hero, .story-section, .values, .closing { max-width: 760px; margin-inline: auto; }
+  .about-hero { padding: 3.5rem 0 4.5rem; }
+  .eyebrow, .section-label {
+    color: var(--accent);
+    font: 600 .72rem/1.2 'Inter', system-ui, sans-serif;
+    letter-spacing: .18em;
+    text-transform: uppercase;
+  }
+  .eyebrow { display: flex; align-items: center; gap: .7rem; }
+  .eyebrow span { width: 28px; height: 1px; background: var(--accent); }
+  h1, h2 { font-family: 'Playfair Display', Georgia, serif; font-weight: 400; }
+  h1 { margin-top: 1.5rem; color: var(--text-primary); font-size: clamp(2.8rem, 8vw, 5.5rem); line-height: .98; letter-spacing: -.025em; }
+  em { color: var(--accent); font-style: italic; }
+  .intro { max-width: 430px; margin-top: 2rem; color: var(--text-secondary); font-size: 1.05rem; line-height: 1.7; }
+  .hero-rule { width: 100%; height: 1px; margin-top: 4.5rem; background: var(--border-soft); }
+  .story-section, .values { padding: 4rem 0; border-bottom: 1px solid var(--border-soft); }
+  .story-copy { display: grid; grid-template-columns: 1fr 1fr; gap: 3rem; margin-top: 2rem; }
+  h2 { color: var(--text-primary); font-size: clamp(2.1rem, 5vw, 3.5rem); line-height: 1.05; }
+  .story-copy p, .value-grid p { color: var(--text-secondary); line-height: 1.75; }
+  .story-copy p + p { margin-top: 1.2rem; }
+  .values h2 { margin-top: 1.5rem; }
+  .value-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.5rem; margin-top: 3rem; }
+  .value-grid article { padding-top: 1.2rem; border-top: 1px solid var(--border-soft); }
+  .value-number { color: var(--accent); font: .75rem 'Inter', system-ui, sans-serif; letter-spacing: .1em; }
+  h3 { margin: 1.4rem 0 .7rem; color: var(--text-primary); font: 600 1rem/1.3 'Inter', system-ui, sans-serif; }
+  .value-grid p { font-size: .9rem; }
+  .closing { padding: 5rem 0 2rem; text-align: center; }
+  .closing :global(.nib-svg) { width: 34px; margin: 0 auto 1.5rem; opacity: .9; }
+  .closing p { color: var(--text-secondary); font: italic 1.2rem 'Playfair Display', Georgia, serif; }
+  .closing a { display: inline-flex; gap: .7rem; margin-top: 1.4rem; color: var(--accent); font-weight: 600; text-decoration: none; }
+  .closing a:hover { color: var(--accent-light); }
+  @media (max-width: 620px) {
+    .about-hero { padding-top: 2rem; }
+    .story-copy, .value-grid { grid-template-columns: 1fr; gap: 1.5rem; }
+    .story-section, .values { padding: 3rem 0; }
+  }
+</style>

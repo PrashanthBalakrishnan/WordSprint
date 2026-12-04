@@ -1,0 +1,102 @@
+---
+import PenNib from './PenNib.astro';
+import ThemeToggle from './ThemeToggle';
+---
+
+<header class="site-header">
+  <ThemeToggle client:load />
+  <div class="header-inner">
+    <a class="brand-link" href="/" aria-label="WordSprint home">
+      <div class="title-row">
+        <div class="nib">
+          <PenNib />
+        </div>
+        <div class="title-block">
+          <h1 class="site-title">
+            <span class="word-part">Word</span><span class="sprint-part">Sprint</span>
+          </h1>
+          <p class="tagline">Write a little. Finish a lot.</p>
+        </div>
+      </div>
+    </a>
+  </div>
+</header>
+
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;700&display=swap');
+.site-header {
+  background: linear-gradient(160deg, var(--page-bg) 0%, var(--surface-bg) 50%, var(--page-bg) 100%);
+  padding: 3.5rem 1.5rem 3rem;
+  text-align: center;
+  position: relative;
+  overflow: hidden;
+}
+/* ambient glow */
+.site-header::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse 70% 50% at 50% -10%, rgba(201, 163, 90, 0.12) 0%, transparent 70%);
+  pointer-events: none;
+}
+.header-inner {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  justify-content: center;
+}
+.brand-link {
+  color: inherit;
+  text-decoration: none;
+}
+.brand-link:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 0.75rem;
+  border-radius: 0.25rem;
+}
+.site-title {
+  font-family: 'Playfair Display', Georgia, serif;
+  font-size: clamp(3rem, 8vw, 5.5rem);
+  font-weight: 400;
+  letter-spacing: 0.01em;
+  line-height: 1;
+  margin: 0;
+}
+.title-row {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+.title-block {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+.tagline {
+  margin-top: 0.6rem;
+  color: var(--text-secondary);
+  font-family: 'Playfair Display', Georgia, serif;
+  font-size: clamp(0.85rem, 2vw, 1.05rem);
+  font-style: italic;
+  letter-spacing: 0.06em;
+}
+.word-part {
+  background: linear-gradient(135deg, #e8e8f0 0%, #c8cfe0 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  font-weight: 400;
+}
+.sprint-part {
+  background: linear-gradient(135deg, #d4aa65 0%, #e8c87a 50%, #c9a35a 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  font-weight: 700;
+}
+.nib {
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+}
+</style>

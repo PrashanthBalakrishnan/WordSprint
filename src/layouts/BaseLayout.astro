@@ -1,0 +1,88 @@
+---
+import Header from '../components/Header.astro'
+import Footer from '../components/Footer.astro'
+
+interface Props {
+  title?: string;
+}
+
+const { title = 'WordSprint' } = Astro.props
+---
+
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="icon" href="/favicon.ico" />
+    <meta name="viewport" content="width=device-width" />
+    <meta name="generator" content={Astro.generator} />
+    <title>{title}</title>
+    <script is:inline>
+      const storedTheme = localStorage.getItem('wordsprint-theme');
+      const preferredTheme = window.matchMedia('(prefers-color-scheme: light)').matches
+        ? 'light'
+        : 'dark';
+      document.documentElement.dataset.theme = storedTheme || preferredTheme;
+    </script>
+  </head>
+  <body>
+    <Header />
+    <main>
+      <slot />
+    </main>
+    <Footer />
+  </body>
+</html>
+
+<style is:global>
+*, *::before, *::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+body {
+  background-color: var(--page-bg);
+  color: var(--text-primary);
+  font-family: 'Inter', system-ui, -apple-system, sans-serif;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+:root {
+  --page-bg: #0d1b2a;
+  --surface-bg: #1a2640;
+  --surface-strong: rgba(26, 38, 64, 0.8);
+  --text-primary: #e2e8f0;
+  --text-secondary: #c8cfe0;
+  --text-muted: #a8b0c2;
+  --accent: #d4aa65;
+  --accent-light: #e8c87a;
+  --accent-muted: #c9a35a;
+  --border-soft: rgba(212, 170, 101, 0.45);
+  --track: #e2e8f0;
+  --bar-text: #ffffff;
+  color-scheme: dark;
+}
+:root[data-theme='light'] {
+  --page-bg: #f5f1e8;
+  --surface-bg: #fffdf7;
+  --surface-strong: rgba(255, 253, 247, 0.96);
+  --text-primary: #20304a;
+  --text-secondary: #465269;
+  --text-muted: #69738a;
+  --accent: #9a702f;
+  --accent-light: #c7a35f;
+  --accent-muted: #b18a49;
+  --border-soft: rgba(154, 112, 47, 0.38);
+  --track: #20304a;
+  --bar-text: #20304a;
+  color-scheme: light;
+}
+main {
+  max-width: 900px;
+  margin: 0 auto;
+  padding: 2rem 1.5rem;
+  flex: 1;
+  width: 100%;
+}
+</style>
