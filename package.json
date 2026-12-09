@@ -9,6 +9,8 @@
     "dev": "astro dev",
     "build": "astro build",
     "preview": "astro preview",
+    "start": "node server/static-server.mjs",
+    "test": "node --test",
     "astro": "astro"
   },
   "dependencies": {
