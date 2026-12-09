@@ -1,241 +1,164 @@
-# WordSprint
+# WordSprint CI/CD
 
-WordSprint is an Astro application. Production is deployed as a static build under the `/wordsprint` URL prefix:
+This repository deploys WordSprint from GitHub to the existing Windows/PM2 environment. The Jenkins pipeline checks out `main`, installs dependencies, runs tests, builds the Astro site, then replaces the running WordSprint PM2 process with the new release.
 
-```text
-GitHub push
-    -> Linux Jenkins controller (public HTTPS webhook)
-    -> Jenkins Windows agent on the application server
-    -> npm test / npm run build
-    -> versioned C:\WordSprint\releases\<release>
-    -> PM2 on 127.0.0.1:<APP_PORT>
-    -> Nginx on port 80
-    -> http://<windows-host>/wordsprint/
-```
-
-The existing service on port 8006 remains untouched. `localhost` in Jenkins or the Linux controller does not refer to the Windows server; all Windows deployment work is scheduled on the labeled agent.
-
-## Required setup
-
-### 1. GitHub and the production branch
-
-This repository currently uses `starter`, but production deployments are intentionally restricted to `main`.
-
-1. Create `main` from the repository state that you approve.
-2. Make `main` the GitHub default branch and protect it as required.
-3. Add this `Jenkinsfile` to `main`.
-4. Configure a GitHub webhook or GitHub App for the Jenkins controller.
-
-Pushes to `main` deploy. Other branches can build and test, but the declarative `Deploy` stage is skipped.
-
-### 2. Jenkins controller plugins
-
-Install:
-
-- Pipeline
-- Git SCM / Git client
-- GitHub Branch Source
-- Credentials Binding
-- Timestamper
-- PowerShell
-
-If Jenkins already supplies an equivalent GitHub or Pipeline plugin set, do not install duplicate legacy plugins. The Jenkins controller needs a public HTTPS URL that GitHub can reach. Keep the webhook secret in Jenkins Credentials; never put tokens in the repository.
-
-Create a Multibranch Pipeline job for `PrashanthBalakrishnan/WordSprint`, configure its GitHub credential, and register a GitHub webhook to the job/controller scan endpoint. Confirm that a delivery receives HTTP 200 in GitHub's webhook delivery history.
-
-### 3. Windows Jenkins agent
-
-Create a persistent inbound Windows agent with label:
+## Current setup
 
 ```text
-windows-deploy
+GitHub (main)
+    -> Jenkins Multibranch Pipeline on Ubuntu
+    -> inbound Windows agent (label: windows-deploy)
+    -> npm ci -> npm test -> npm run build
+    -> C:\WordSprint\releases\<timestamp>
+    -> PM2 on Windows loopback :3100
+    -> Windows Nginx :80 at /wordsprint/
+    -> Docker publishes Windows :80 to Ubuntu :80
+    -> http://localhost/wordsprint/
 ```
 
-Run it as a dedicated, non-administrator service account. That account needs:
+Jenkins and the Windows VM are both Dockerized on the Ubuntu host. Jenkins is published on host port `8080`; the Windows agent connects to it at `http://<ubuntu-host-LAN-IP>:8080/`. Windows RDP and its web console are published on `3389` and `8006`; Nginx is published on host port `80`. The Windows guest's private container address is internal and is not the URL Ubuntu clients should use. On Ubuntu, use `http://localhost/wordsprint/`; from another LAN device, use the Ubuntu host's LAN IP.
 
-- Read/write access to `C:\WordSprint`
-- Permission to restart PM2 and reload Nginx
-- No broader administrative access than required
+The existing Windows account is `AdminUser`. Node.js, npm, PM2, Git, Java 21, and Nginx are installed there. PM2 is already part of the Windows setup: Jenkins updates the `wordsprint` PM2 application; it does not install PM2 on every build. The Windows Docker Compose port mapping and VM disk are managed outside this repository.
 
-Install for the same service account/`PATH`:
+## What is implemented
 
-- Java compatible with the Jenkins controller
-- Git
-- Node.js 22.12 or newer
-- npm
-- PM2: `npm install --global pm2`
-- PowerShell 5.1 or PowerShell 7
-- Nginx for Windows
+- `Jenkinsfile`: checkout, Node version check, clean dependency installation, tests, production build, and `main`-only deployment.
+- `scripts/Deploy-Wordsprint.ps1`: copies build output into a timestamped release, switches `C:\WordSprint\current`, starts the new PM2 process, saves PM2 state, checks direct and Nginx health, and attempts rollback on failure.
+- `ecosystem.config.cjs`: runs the static site server in production on loopback `127.0.0.1:3100` by default.
+- `server/`: serves Astro's generated `dist/` output under `/wordsprint/`; the app itself does not bind to port 80.
+- `nginx/wordsprint.location.conf.template`: Nginx route forwarding `/wordsprint/` to the PM2 port.
+- `scripts/Install-WordsprintNginx.ps1`: installs the managed location include and validates Nginx before reload.
+- `test/`: Node built-in tests for static serving and the base path.
 
-Verify in a terminal opened as the Jenkins service account:
+The Astro `base` is `/wordsprint`. Keep this and the Nginx location prefix aligned or assets may load from the wrong URLs.
 
-```powershell
-java -version
-git --version
-node --version
-npm --version
-pm2 --version
-```
+## What happens on a push
 
-The Jenkins agent label in `Jenkinsfile` must match the actual connected agent label. If a package exists only in an interactive user's profile, PM2 or Node will not work in Jenkins.
+The Multibranch Pipeline is configured to include only the branch `main` (not `origin/main`). A build on `main` deploys; other branches do not run the Deploy stage. The pipeline uses the Windows agent label `windows-deploy`.
 
-### 4. Choose the internal PM2 port
+The pipeline itself is stored in this repository's `Jenkinsfile`. Do not recreate the stages manually in Jenkins. Jenkins should discover `main` as a branch job under the `WordSprint` Multibranch Pipeline.
 
-PM2 binds to `127.0.0.1` only, so the Windows firewall should not expose its port. Run:
+To detect pushes without exposing Jenkins to the public internet, configure polling:
 
-```powershell
-$env:APP_PORT = .\scripts\Select-WordsprintPort.ps1
-$env:APP_PORT
-```
+1. Open the top-level `WordSprint` Multibranch Pipeline and choose **Configure**.
+2. Expand **Scan Multibranch Pipeline Triggers**.
+3. Enable **Periodically if not otherwise run** and choose a suitable interval (for example, every 5 minutes).
+4. Save the job.
 
-Set the selected number as a `APP_PORT` environment variable in the Jenkins job/agent and reuse it in the Nginx setup below. The server defaults to 3100 if no value is provided. Do not reuse port 8006.
+Jenkins will index the remote branches on that schedule and build changed `main` revisions. For immediate webhook-triggered builds, Jenkins needs a stable public HTTPS URL reachable by GitHub; the private LAN address `10.0.0.80` is not sufficient. If the current configuration has no periodic scan trigger or public webhook, builds must be started manually with **Build Now**.
 
-Also set:
+### GitHub trigger status
+
+Jenkins is currently reached locally on the Ubuntu host at `http://localhost:8080/`. GitHub cannot send a webhook to a localhost or private LAN address. Configure periodic Multibranch Pipeline indexing (steps above) to detect pushes without exposing Jenkins publicly. For immediate push-triggered builds, expose Jenkins through a public HTTPS URL/tunnel and configure a GitHub webhook with its secret stored in Jenkins Credentials.
+
+GitHub API credentials should also be configured in the Multibranch Pipeline source. Anonymous API scans are rate-limited and may sleep for several minutes. Do not put GitHub tokens, webhook secrets, or agent secrets in this repository.
+
+## Windows deployment settings
+
+Deployment defaults (set these in the Windows agent's environment or Jenkins node environment if you need to override them):
+
+| Variable | Default | Purpose |
+| --- | --- | --- |
+| `DEPLOY_ROOT` | `C:\WordSprint` | Releases, current junction, and logs |
+| `APP_PORT` | `3100` | PM2 loopback port; Nginx must use the same value |
+| `PUBLIC_HEALTH_URL` | `http://127.0.0.1/wordsprint/health.txt` | Optional Nginx health-check URL |
+
+PM2 binds to `127.0.0.1`; do not expose port 3100 through Docker or the Windows firewall. Port 8006 is the Windows web console and remains separate from WordSprint. Port 80 is the Nginx listener published by Docker for Ubuntu clients.
+
+### Windows prerequisites already completed
+
+- Windows VM boots inside the `dockurr/windows` Docker container.
+- Java 21, Node.js (26.x), npm, Git, and PM2 are installed.
+- Nginx 1.28 is installed at `C:\nginx`.
+- Nginx includes `C:\nginx\conf\includes\wordsprint.conf` inside its port-80 server block.
+- The Nginx include proxies `/wordsprint/` to `127.0.0.1:3100`.
+- Windows Docker Compose publishes guest TCP port 80 to Ubuntu host TCP port 80.
+- Jenkins has a Multibranch Pipeline for this repository and an inbound node labelled `windows-deploy`.
+- WordSprint has successfully deployed; the last known working release is in `C:\WordSprint\releases`.
+
+The inbound Jenkins agent has been started interactively from PowerShell during setup. If that console closes or Windows restarts, the node may go offline until the agent is started again. Likewise, Nginx was started manually after the VM reboot. Configure startup tasks/services for the Jenkins agent, Nginx, and `pm2 resurrect` before relying on unattended deployment after a reboot.
+
+This is a test environment. Before relying on it beyond the trusted LAN, rotate any credentials that have appeared in console/chat history and restrict access to Jenkins and RDP.
+
+## Run and verify a deployment
+
+In Jenkins:
+
+1. Make sure `windows-deploy` is online.
+2. Scan the Multibranch Pipeline if `main` has a new commit.
+3. Open `WordSprint → main` and select **Build Now**.
+4. Confirm the stages complete: `Checkout`, `Install`, `Test`, `Build`, `Deploy`.
+
+The deployment uses a fresh PM2 process definition so changes to the PM2 script path are applied. A successful Deploy stage reports health checks for both:
 
 ```text
-DEPLOY_ROOT=C:\WordSprint
+http://127.0.0.1:3100/wordsprint/health.txt
+http://127.0.0.1/wordsprint/health.txt
 ```
 
-`PUBLIC_HEALTH_URL` is optional and defaults to `http://127.0.0.1/wordsprint/health.txt`.
+From Ubuntu, verify the host-published endpoint:
 
-### 5. Nginx
-
-The supplied Nginx file is a location include, not a complete standalone `nginx.conf`. Inside the appropriate `server` block that listens on port 80, add:
-
-```nginx
-include includes/wordsprint.conf;
+```sh
+curl -i http://127.0.0.1/wordsprint/health.txt
+curl -i http://127.0.0.1/wordsprint/
 ```
 
-Make sure the server has permission to listen on port 80 and that the Windows firewall allows only the intended clients to reach it. Keep port 8006 owned by its existing service.
+Expected: HTTP `200`, the health body `wordsprint-ok`, and the WordSprint page. Open `http://localhost/wordsprint/` in a browser on Ubuntu.
 
-Install the managed location file and validate it:
+On Windows, useful checks are:
 
 ```powershell
-$env:APP_PORT = 3100 # use the value selected above
-.\scripts\Install-WordsprintNginx.ps1 `
-  -RepositoryRoot (Get-Location).Path `
-  -NginxRoot C:\nginx `
-  -AppPort $env:APP_PORT
-```
-
-The script:
-
-1. renders `nginx/wordsprint.location.conf.template`;
-2. writes `C:\nginx\conf\includes\wordsprint.conf`;
-3. runs `nginx -t`;
-4. reloads Nginx only if validation passes;
-5. restores the previous managed file if validation/reload fails.
-
-The `/wordsprint` prefix is preserved when Nginx proxies to the Node server. Astro is built with the same base path, so `/_astro`, favicon, and future route URLs resolve correctly.
-
-### 6. PM2 persistence
-
-Deploy once, then save PM2 state under the Jenkins service account:
-
-```powershell
-pm2 save
 pm2 status
+curl.exe -i http://127.0.0.1:3100/wordsprint/health.txt
+curl.exe -i http://127.0.0.1/wordsprint/health.txt
 ```
 
-Configure a Windows startup task or the organization's approved PM2 Windows service wrapper to run `pm2 resurrect` as the same account when Windows boots. A task should:
+## Local development and CI commands
 
-- run whether the account is logged on or not;
-- run at system startup;
-- use the same user profile and `PATH` as the Jenkins agent;
-- call the absolute path to `pm2.cmd resurrect`.
-
-Do not use a different account: PM2 process state is per user profile. Reboot Windows and verify `pm2 status` from the service account before treating deployment as complete.
-
-Nginx must also run as a Windows service or approved startup task and survive the same reboot test.
-
-## Local validation
+Requirements: Node.js 22.12 or newer.
 
 ```sh
 npm ci
 npm test
 npm run build
+```
+
+To run the production server locally:
+
+```sh
 APP_PORT=3100 npm start
 curl http://127.0.0.1:3100/wordsprint/health.txt
 ```
 
-The health response must be exactly:
+On PowerShell, set the variable with `$env:APP_PORT='3100'` before `npm start`.
+
+## Releases, logs, and rollback
 
 ```text
-wordsprint-ok
-```
-
-## Pipeline behavior
-
-The Jenkins pipeline runs on `windows-deploy` and performs:
-
-1. `Checkout`
-2. `npm ci`
-3. `npm test`
-4. `npm run build`
-5. `Deploy` on `main` only
-
-The PowerShell deployment:
-
-1. copies built output to `C:\WordSprint\releases\<timestamp>`;
-2. switches `C:\WordSprint\current` to the new release;
-3. replaces the PM2 app definition with `pm2 start` and runs `pm2 save`;
-4. checks PM2 directly on the loopback port;
-5. checks Nginx at `/wordsprint/health.txt`;
-6. switches back to the previous release if either health check fails;
-7. keeps the five newest releases.
-
-Logs:
-
-```text
+C:\WordSprint\releases\<timestamp>
+C:\WordSprint\current
 C:\WordSprint\logs\wordsprint-error.log
 C:\WordSprint\logs\wordsprint-out.log
 ```
 
-## Manual deployment and rollback
+The deployment keeps the five most recent releases. If health checks fail, it switches `current` back to the previous release and restarts PM2 from that release. A stage restart from the Jenkins UI may omit checkout/build files; use a new **Build Now** for a complete retry.
 
-Run from the repository checkout after a successful build:
-
-```powershell
-.\scripts\Deploy-Wordsprint.ps1 `
-  -RepositoryRoot (Get-Location).Path `
-  -DeployRoot C:\WordSprint `
-  -AppPort $env:APP_PORT
-```
-
-If a failed deployment successfully rolls back, fix the build/pipeline issue rather than deleting release history. For an emergency rollback, point `C:\WordSprint\current` to a known-good release and reload PM2:
+To inspect runtime state on Windows:
 
 ```powershell
-$release = 'C:\WordSprint\releases\<known-good-timestamp>'
-Remove-Item C:\WordSprint\current -Force
-New-Item -ItemType Junction -Path C:\WordSprint\current -Target $release
-$env:DEPLOY_ROOT = 'C:\WordSprint'
-$env:APP_PORT = 3100
-pm2 delete wordsprint
-pm2 start "$release\ecosystem.config.cjs" --env production --update-env
-pm2 save
+pm2 status
+pm2 logs wordsprint --lines 100 --nostream
+Get-Content C:\WordSprint\logs\wordsprint-error.log -Tail 100
+Get-Content C:\nginx\logs\error.log -Tail 100
 ```
-
-## Verification checklist
-
-- GitHub webhook delivery is HTTP 200 and starts a Jenkins branch build.
-- The build executes on `windows-deploy`, not the Linux controller.
-- A non-`main` push runs install/test/build but skips deploy.
-- A `main` push creates a new timestamped release.
-- `pm2 status` shows `wordsprint` online.
-- `pm2 save` is run as the deployment account.
-- `http://127.0.0.1/wordsprint/health.txt` returns `wordsprint-ok` through Nginx.
-- `http://<windows-host>/wordsprint/` loads CSS, JavaScript, favicon, and images.
-- Port 8006 still belongs to its original service.
-- PM2 and Nginx restart after a Windows reboot.
-- A deliberately failed health check restores the previous release.
 
 ## Troubleshooting
 
-- **No webhook build:** check the public Jenkins URL, DNS/TLS, firewall/NAT, GitHub delivery response, webhook secret, and the Multibranch scan log.
-- **Job runs on the controller:** the `windows-deploy` agent label is missing, offline, or differently named.
-- **`node`/`pm2` not found:** the service account PATH differs from the interactive administrator's PATH.
-- **Nginx 502:** verify PM2 is online, the selected internal port matches `includes\wordsprint.conf`, and PM2 is bound to `127.0.0.1`.
-- **Nginx 404 or broken assets:** verify both Astro and the Node server use `/wordsprint`, the location preserves the prefix, and the URL includes the trailing slash.
-- **Port already used:** choose another loopback port with `Select-WordsprintPort.ps1`; do not stop the unrelated service on 8006.
-- **PM2 disappears after reboot:** confirm `pm2 save` and `pm2 resurrect` run as the Jenkins deployment account.
-- **Rollback also fails:** inspect Jenkins output, PM2 logs, Nginx error logs, and `C:\WordSprint\releases` before pointing `current` at another release.
+- **Branch scan does not find `Jenkinsfile`:** verify Jenkins is scanning `main` and the commit containing `Jenkinsfile` is pushed.
+- **GitHub scan sleeps:** configure GitHub API credentials in Jenkins rather than anonymous API access.
+- **Build cannot find PowerShell script:** run a full **Build Now**, not a stage-only restart after Jenkins has cleaned its workspace.
+- **PM2 says online but the port is closed:** check `pm2 logs wordsprint`, verify the deployed release contains `server/start-server.mjs`, then run the direct health URL.
+- **Direct health passes but Nginx returns 404:** confirm `C:\nginx\conf\nginx.conf` includes `includes/wordsprint.conf` inside the port-80 `server` block, then run `nginx -t` and reload.
+- **Nginx returns 502:** confirm PM2 listens on `127.0.0.1:3100` and the generated include proxies to the same port.
+- **Ubuntu host cannot reach the Windows guest IP:** use the Docker-published host address/port (`http://localhost/wordsprint/` on Ubuntu), not the guest-only `172.30.0.2`.
+- **App works until a Windows/container reboot:** configure automatic startup for Nginx, the Jenkins agent, and PM2's saved process list (`pm2 resurrect`).
