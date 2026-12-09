@@ -1,0 +1,356 @@
+.tracker-shell {
+  --gold: #d4aa65;
+  --gold-light: #e8c87a;
+  --muted: #94a3b8;
+  --panel: rgba(22, 36, 57, 0.86);
+  width: min(100%, 920px);
+  margin: -1rem auto 4rem;
+}
+
+.entry-panel,
+.week-panel {
+  border: 1px solid rgba(212, 170, 101, 0.18);
+  border-radius: 24px;
+  background: linear-gradient(145deg, rgba(28, 44, 68, 0.96), var(--panel));
+  box-shadow: 0 24px 70px rgba(0, 0, 0, 0.22);
+}
+
+.entry-panel {
+  padding: clamp(1.4rem, 4vw, 2.25rem);
+}
+
+.entry-copy {
+  max-width: 570px;
+  margin-bottom: 1.6rem;
+}
+
+.eyebrow {
+  margin-bottom: 0.45rem;
+  color: var(--gold);
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+
+.entry-copy h2,
+.week-summary h2 {
+  color: #f8fafc;
+  font-family: 'Playfair Display', Georgia, serif;
+  font-weight: 400;
+}
+
+.entry-copy h2 {
+  margin-bottom: 0.5rem;
+  font-size: clamp(1.8rem, 5vw, 2.5rem);
+}
+
+.entry-copy > p:last-child {
+  color: var(--muted);
+  line-height: 1.65;
+}
+
+.word-form {
+  display: grid;
+  grid-template-columns: minmax(150px, 0.8fr) minmax(180px, 1.2fr) auto;
+  align-items: end;
+  gap: 1rem;
+}
+
+.word-form label {
+  display: grid;
+  gap: 0.45rem;
+}
+
+.word-form label > span {
+  color: #cbd5e1;
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+.word-form input {
+  width: 100%;
+  min-height: 50px;
+  border: 1px solid rgba(148, 163, 184, 0.24);
+  border-radius: 12px;
+  outline: none;
+  background: rgba(6, 15, 28, 0.62);
+  color: #f8fafc;
+  font: inherit;
+  padding: 0.75rem 0.9rem;
+  transition: border-color 160ms ease, box-shadow 160ms ease;
+  color-scheme: dark;
+}
+
+.word-form input:focus {
+  border-color: var(--gold);
+  box-shadow: 0 0 0 3px rgba(212, 170, 101, 0.13);
+}
+
+.word-form input::placeholder {
+  color: #64748b;
+}
+
+.save-button {
+  min-height: 50px;
+  border: 0;
+  border-radius: 12px;
+  background: linear-gradient(135deg, var(--gold-light), var(--gold));
+  color: #172033;
+  cursor: pointer;
+  font: inherit;
+  font-weight: 800;
+  padding: 0.75rem 1.15rem;
+  white-space: nowrap;
+  box-shadow: 0 10px 24px rgba(212, 170, 101, 0.17);
+  transition: transform 160ms ease, box-shadow 160ms ease;
+}
+
+.save-button:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 14px 30px rgba(212, 170, 101, 0.24);
+}
+
+.save-button span {
+  margin-left: 0.7rem;
+}
+
+.form-message {
+  min-height: 1.25rem;
+  margin-top: 0.85rem;
+  color: #94a3b8;
+  font-size: 0.8rem;
+}
+
+.form-message.is-error {
+  color: #fda4af;
+}
+
+.week-navigation {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.8rem;
+  margin: 2rem 0 0.85rem;
+}
+
+.week-navigation button {
+  border: 0;
+  background: transparent;
+  color: #cbd5e1;
+  cursor: pointer;
+  font: inherit;
+  font-size: 0.85rem;
+  padding: 0.55rem;
+}
+
+.week-navigation button:hover:not(:disabled) {
+  color: var(--gold-light);
+}
+
+.week-navigation button:disabled {
+  cursor: default;
+  opacity: 0.35;
+}
+
+.week-navigation .current-week-button {
+  border: 1px solid rgba(212, 170, 101, 0.24);
+  border-radius: 999px;
+  color: var(--gold-light);
+  padding-inline: 1rem;
+}
+
+.week-panel {
+  padding: clamp(1.25rem, 4vw, 2rem);
+}
+
+.week-summary {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 1.5rem;
+  padding-bottom: 1.5rem;
+  border-bottom: 1px solid rgba(148, 163, 184, 0.12);
+}
+
+.week-summary h2 {
+  font-size: clamp(1.3rem, 4vw, 1.75rem);
+}
+
+.week-total {
+  display: flex;
+  align-items: baseline;
+  gap: 0.45rem;
+  color: var(--muted);
+}
+
+.week-total strong {
+  color: var(--gold-light);
+  font-family: 'Playfair Display', Georgia, serif;
+  font-size: clamp(2rem, 6vw, 3.2rem);
+  font-weight: 400;
+}
+
+.week-total span {
+  font-size: 0.82rem;
+}
+
+.day-chart {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: clamp(0.35rem, 2vw, 1rem);
+  min-height: 250px;
+  padding-top: 2rem;
+}
+
+.day-column {
+  display: grid;
+  grid-template-rows: 1.2rem 1fr auto auto;
+  justify-items: center;
+  min-width: 0;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: #94a3b8;
+  cursor: pointer;
+  font: inherit;
+  padding: 0.35rem 0.2rem;
+}
+
+.day-column:hover:not(:disabled),
+.day-column:focus-visible {
+  background: rgba(212, 170, 101, 0.07);
+  outline: 2px solid rgba(212, 170, 101, 0.28);
+}
+
+.day-column:disabled {
+  cursor: default;
+  opacity: 0.48;
+}
+
+.bar-count {
+  overflow: hidden;
+  width: 100%;
+  color: #cbd5e1;
+  font-size: clamp(0.62rem, 1.8vw, 0.78rem);
+  text-align: center;
+  text-overflow: ellipsis;
+}
+
+.bar-track {
+  display: flex;
+  align-items: flex-end;
+  width: min(36px, 72%);
+  min-height: 145px;
+  margin: 0.55rem 0 0.65rem;
+  border-radius: 8px 8px 4px 4px;
+  background: rgba(6, 15, 28, 0.48);
+  overflow: hidden;
+}
+
+.bar-fill {
+  width: 100%;
+  min-height: 3px;
+  border-radius: 8px 8px 3px 3px;
+  background: rgba(148, 163, 184, 0.14);
+  transition: height 280ms ease;
+}
+
+.bar-fill.has-words {
+  background: linear-gradient(180deg, var(--gold-light), #b98546);
+  box-shadow: 0 -5px 18px rgba(232, 200, 122, 0.15);
+}
+
+.day-label {
+  color: #e2e8f0;
+  font-size: 0.77rem;
+  font-weight: 700;
+}
+
+.date-label {
+  margin-top: 0.15rem;
+  font-size: 0.72rem;
+}
+
+.day-column.is-today .day-label,
+.day-column.is-today .date-label {
+  color: var(--gold-light);
+}
+
+.day-column.is-today .date-label {
+  display: grid;
+  place-items: center;
+  width: 1.55rem;
+  height: 1.55rem;
+  border-radius: 50%;
+  background: rgba(212, 170, 101, 0.13);
+}
+
+.week-footnote {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-top: 1.5rem;
+  padding-top: 1rem;
+  border-top: 1px solid rgba(148, 163, 184, 0.12);
+  color: #94a3b8;
+  font-size: 0.78rem;
+}
+
+@media (max-width: 720px) {
+  .word-form {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .save-button {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 480px) {
+  .tracker-shell {
+    margin-top: -1.5rem;
+  }
+
+  .word-form,
+  .week-summary {
+    grid-template-columns: 1fr;
+  }
+
+  .week-summary {
+    display: grid;
+    gap: 1rem;
+  }
+
+  .week-total {
+    justify-self: start;
+  }
+
+  .week-navigation span {
+    display: none;
+  }
+
+  .day-chart {
+    gap: 0.2rem;
+    min-height: 220px;
+  }
+
+  .bar-track {
+    min-height: 120px;
+  }
+
+  .week-footnote {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 0.35rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .save-button,
+  .bar-fill,
+  .word-form input {
+    transition: none;
+  }
+}
