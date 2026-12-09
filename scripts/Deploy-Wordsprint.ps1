@@ -49,6 +49,20 @@ function Invoke-Pm2 {
     }
 }
 
+function Remove-CurrentRelease {
+    if (-not (Test-Path $currentPath)) {
+        return
+    }
+
+    $currentItem = Get-Item -LiteralPath $currentPath -Force
+    $isJunction = (($currentItem.Attributes -band [IO.FileAttributes]::ReparsePoint) -ne 0)
+    if (-not $isJunction) {
+        throw "Refusing to replace '$currentPath' because it is not a junction."
+    }
+
+    [IO.Directory]::Delete($currentItem.FullName)
+}
+
 function Set-CurrentRelease {
     param([string]$TargetPath)
 
@@ -56,10 +70,8 @@ function Set-CurrentRelease {
         throw "Release path '$TargetPath' does not exist."
     }
 
-    if (Test-Path $currentPath) {
-        Remove-Item -Path $currentPath -Force
-    }
-    New-Item -ItemType Junction -Path $currentPath -Target $TargetPath | Out-Null
+    Remove-CurrentRelease
+    New-Item -ItemType Junction -Path $currentPath -Target $TargetPath -Confirm:$false | Out-Null
 }
 
 function Assert-Health {
@@ -102,7 +114,7 @@ foreach ($requiredPath in @(
 }
 
 New-Item -ItemType Directory -Path $releasesRoot, $logsRoot -Force | Out-Null
-New-Item -ItemType Directory -Path $releasePath -Force | Out-Null
+New-Item -ItemType Directory -Path $releasePath -Force -Confirm:$false | Out-Null
 
 Copy-Item -Path (Join-Path $RepositoryRoot 'dist') -Destination $releasePath -Recurse
 Copy-Item -Path (Join-Path $RepositoryRoot 'server') -Destination $releasePath -Recurse
@@ -155,9 +167,7 @@ catch {
         }
         else {
             & pm2 delete wordsprint
-            if (Test-Path $currentPath) {
-                Remove-Item -Path $currentPath -Force
-            }
+            Remove-CurrentRelease
             Write-Warning 'No previous release existed; the failed PM2 process was removed.'
         }
     }
@@ -172,7 +182,7 @@ Get-ChildItem -Path $releasesRoot -Directory |
     Sort-Object LastWriteTime -Descending |
     Select-Object -Skip 5 |
     ForEach-Object {
-        Remove-Item -Path $_.FullName -Recurse -Force
+        Remove-Item -LiteralPath $_.FullName -Recurse -Force -Confirm:$false
     }
 
 Write-Host "WordSprint release '$releaseName' is active."
