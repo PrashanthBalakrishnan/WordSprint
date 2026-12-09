@@ -178,7 +178,7 @@ The PowerShell deployment:
 
 1. copies built output to `C:\WordSprint\releases\<timestamp>`;
 2. switches `C:\WordSprint\current` to the new release;
-3. runs `pm2 startOrReload` and `pm2 save`;
+3. replaces the PM2 app definition with `pm2 start` and runs `pm2 save`;
 4. checks PM2 directly on the loopback port;
 5. checks Nginx at `/wordsprint/health.txt`;
 6. switches back to the previous release if either health check fails;
@@ -210,7 +210,8 @@ Remove-Item C:\WordSprint\current -Force
 New-Item -ItemType Junction -Path C:\WordSprint\current -Target $release
 $env:DEPLOY_ROOT = 'C:\WordSprint'
 $env:APP_PORT = 3100
-pm2 startOrReload "$release\ecosystem.config.cjs" --env production --update-env
+pm2 delete wordsprint
+pm2 start "$release\ecosystem.config.cjs" --env production --update-env
 pm2 save
 ```
 

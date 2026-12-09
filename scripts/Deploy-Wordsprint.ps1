@@ -49,6 +49,23 @@ function Invoke-Pm2 {
     }
 }
 
+function Start-Pm2Release {
+    param([string]$ReleasePath)
+
+    & pm2 describe wordsprint *> $null
+    if ($LASTEXITCODE -eq 0) {
+        Invoke-Pm2 @('delete', 'wordsprint')
+    }
+
+    Invoke-Pm2 @(
+        'start',
+        (Join-Path $ReleasePath 'ecosystem.config.cjs'),
+        '--env',
+        'production',
+        '--update-env'
+    )
+}
+
 function Remove-CurrentRelease {
     if (-not (Test-Path $currentPath)) {
         return
@@ -133,13 +150,7 @@ try {
 
     $env:DEPLOY_ROOT = $environmentDeployRoot
     $env:APP_PORT = "$AppPort"
-    Invoke-Pm2 @(
-        'startOrReload',
-        (Join-Path $releasePath 'ecosystem.config.cjs'),
-        '--env',
-        'production',
-        '--update-env'
-    )
+    Start-Pm2Release -ReleasePath $releasePath
     Invoke-Pm2 @('save')
 
     Assert-Health -Url $directHealthUrl
@@ -154,13 +165,7 @@ catch {
             Set-CurrentRelease -TargetPath $previousPath
             $env:DEPLOY_ROOT = $environmentDeployRoot
             $env:APP_PORT = "$AppPort"
-            Invoke-Pm2 @(
-                'startOrReload',
-                (Join-Path $previousPath 'ecosystem.config.cjs'),
-                '--env',
-                'production',
-                '--update-env'
-            )
+            Start-Pm2Release -ReleasePath $previousPath
             Invoke-Pm2 @('save')
             Assert-Health -Url $directHealthUrl
             Assert-Health -Url $PublicHealthUrl
