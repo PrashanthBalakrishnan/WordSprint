@@ -12,7 +12,7 @@ module.exports = {
     {
       name: 'wordsprint',
       cwd: path.join(deployRoot, 'current'),
-      script: 'server/static-server.mjs',
+      script: 'server/start-server.mjs',
       instances: 1,
       exec_mode: 'fork',
       autorestart: true,

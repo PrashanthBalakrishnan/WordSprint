@@ -2,7 +2,6 @@ import { createReadStream } from 'node:fs'
 import { stat } from 'node:fs/promises'
 import { createServer } from 'node:http'
 import { extname, resolve, sep } from 'node:path'
-import { pathToFileURL } from 'node:url'
 
 const CONTENT_TYPES = new Map([
   ['.css', 'text/css; charset=utf-8'],
@@ -144,11 +143,4 @@ export function startStaticServer() {
   process.once('SIGTERM', shutdown)
 
   return server
-}
-
-const isMainModule = process.argv[1]
-  && pathToFileURL(resolve(process.argv[1])).href === import.meta.url
-
-if (isMainModule) {
-  startStaticServer()
 }

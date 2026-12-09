@@ -9,7 +9,7 @@
     "dev": "astro dev",
     "build": "astro build",
     "preview": "astro preview",
-    "start": "node server/static-server.mjs",
+    "start": "node server/start-server.mjs",
     "test": "node --test",
     "astro": "astro"
   },

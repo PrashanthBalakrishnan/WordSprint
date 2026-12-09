@@ -106,6 +106,7 @@ Assert-Command 'pm2'
 foreach ($requiredPath in @(
     'dist',
     'server\static-server.mjs',
+    'server\start-server.mjs',
     'ecosystem.config.cjs'
 )) {
     if (-not (Test-Path (Join-Path $RepositoryRoot $requiredPath))) {
